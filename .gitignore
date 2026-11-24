@@ -1,0 +1,232 @@
+# ============================================================
+# RDI Innovators Platform
+# Root .gitignore
+# ============================================================
+
+# ------------------------------------------------------------
+# Environment / secrets
+# ------------------------------------------------------------
+.env
+.env.*
+.env.example
+
+# Local secret/config overrides
+config/local.php
+config/*.local.php
+config/*-local.php
+*.secret
+*.secrets
+
+# ------------------------------------------------------------
+# Composer / PHP dependencies
+# ------------------------------------------------------------
+/vendor/
+
+# Keep composer.lock committed for reproducible application builds.
+# composer.lock
+
+# PHPUnit / PHP tooling caches
+.phpunit.result.cache
+.phpunit.cache/
+.php-cs-fixer.cache
+.phpstan.cache/
+psalm.xml.cache
+/.phpunit.cache/
+/.phpstan/
+/.php-cs-fixer/
+
+# PHP error/log files
+*.log
+php_error.log
+error_log
+
+# ------------------------------------------------------------
+# Node / frontend tooling (if added later)
+# ------------------------------------------------------------
+/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.yarn/
+.pnpm-store/
+
+# Build/cache output
+/dist/
+/build/
+/.cache/
+.parcel-cache/
+.vite/
+.eslintcache
+
+# ------------------------------------------------------------
+# RDI runtime / generated data
+# ------------------------------------------------------------
+
+# Local runtime storage if someone accidentally places it in repo
+/storage/
+/private/
+/private-storage/
+/rdi-private/
+/uploads/private/
+/protected-uploads/
+
+# Temporary uploads / processing
+/tmp/
+/temp/
+/var/tmp/
+/cache/
+/runtime/
+
+# Generated exports / reports
+/exports/
+/generated/
+/output/
+/reports/generated/
+
+# Mail/runtime queues if filesystem-backed files are introduced
+/mail-queue/
+/queue/
+
+# ------------------------------------------------------------
+# Backups / local copies
+# ------------------------------------------------------------
+/backups/
+/backup/
+/db-backups/
+/database/backups/
+
+*.bak
+*.backup
+*.old
+*.orig
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Database dump formats
+*.dump
+*.sql.gz
+*.sql.zip
+
+# Do NOT ignore database/schema.sql or database/migrations/*.sql
+# because they are application source.
+
+# ------------------------------------------------------------
+# Distribution archives
+# ------------------------------------------------------------
+# Local release packages generated while testing/deploying
+/RDI_Phase*.zip
+/RDI_*.zip
+/*_backup.zip
+/*-backup.zip
+
+# ------------------------------------------------------------
+# Test / coverage artifacts
+# ------------------------------------------------------------
+/coverage/
+coverage.xml
+clover.xml
+.junit/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+# ------------------------------------------------------------
+# Diagnostics / local generated files
+# ------------------------------------------------------------
+/tools/output/
+/tools/logs/
+/tests/output/
+/tests/tmp/
+
+# ------------------------------------------------------------
+# IDE / editor settings
+# ------------------------------------------------------------
+.idea/
+.vscode/
+*.code-workspace
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# JetBrains
+*.iml
+
+# ------------------------------------------------------------
+# Operating-system files
+# ------------------------------------------------------------
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+.directory
+
+# ------------------------------------------------------------
+# Local web-server / XAMPP artifacts
+# ------------------------------------------------------------
+*.pid
+*.sock
+
+# Local Apache/PHP logs sometimes copied into project folders
+/apache/logs/
+/logs/
+
+# ------------------------------------------------------------
+# SSL / certificate private material
+# ------------------------------------------------------------
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt.local
+
+# If public certificates must be committed later, add a specific
+# exception instead of removing these protections broadly.
+
+# ------------------------------------------------------------
+# User-provided/private documents
+# ------------------------------------------------------------
+# Keep application assets in /assets tracked.
+# Ignore only explicitly private/local document areas.
+/documents/private/
+/hr-private/
+/user-files/
+
+# ------------------------------------------------------------
+# Miscellaneous
+# ------------------------------------------------------------
+*.cache
+*.lock.local
+
+# Keep these important project files tracked:
+# - .env.example
+# - composer.json
+# - composer.lock
+# - database/schema.sql
+# - database/migrations/
+# - assets/
+# - css/
+# - js/
+# - api/
+# - app/
+# - config/
+# - includes/
+# - cron/
+# - tools/
+# - tests/
+# - README.md

@@ -1,0 +1,8 @@
+{
+  "name": "rdi/portal",
+  "description": "RDI internal web platform",
+  "type": "project",
+  "require": {
+    "phpmailer/phpmailer": "^7.0"
+  }
+}

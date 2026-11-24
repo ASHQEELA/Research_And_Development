@@ -1,0 +1,10 @@
+<?php
+require_once __DIR__ . '/../Services/TaskService.php';
+
+class TaskController {
+    private $service;
+    public function __construct($service=null){$this->service=$service?:new TaskService();}
+    public function handle($user){$method=$_SERVER['REQUEST_METHOD']??'GET';try{if($method==='GET')$this->get($user);if($method==='POST')$this->post($user);json_response(array('error'=>'Method not allowed.'),405);}catch(InvalidArgumentException $e){json_response(array('error'=>$e->getMessage()),422);}catch(OutOfBoundsException $e){json_response(array('error'=>$e->getMessage()),404);}catch(DomainException $e){json_response(array('error'=>$e->getMessage()),403);}}
+    private function get($user){$id=trim($_GET['id']??'');if($id!=='')json_response(array('ok'=>true,'task'=>$this->service->getTask($user,$id),'options'=>$this->service->options($user)));json_response(array('ok'=>true,'tasks'=>$this->service->listTasks($user),'options'=>$this->service->options($user)));}
+    private function post($user){$d=body_json();$action=$d['action']??'';if($action==='create')json_response(array('ok'=>true,'task'=>$this->service->createTask($user,$d)),201);$id=trim($d['taskId']??'');if($id==='')json_response(array('error'=>'taskId is required.'),422);if($action==='update')json_response(array('ok'=>true,'task'=>$this->service->updateTask($user,$id,$d)));if($action==='move')json_response(array('ok'=>true,'task'=>$this->service->moveTask($user,$id,$d['status']??'',array_key_exists('completionPercentage',$d)?$d['completionPercentage']:null)));if($action==='comment')json_response(array('ok'=>true,'id'=>$this->service->addComment($user,$id,$d['message']??'',isset($d['parentId'])?$d['parentId']:null)),201);if($action==='attachment_add')json_response(array('ok'=>true,'id'=>$this->service->addAttachment($user,$id,$d['uploadId']??'')),201);if($action==='attachment_delete'){$this->service->deleteAttachment($user,$id,trim($d['attachmentId']??''));json_response(array('ok'=>true));}json_response(array('error'=>'Invalid task action.'),422);}
+}
