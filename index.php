@@ -103,10 +103,11 @@ $initialTheme = (isset($_COOKIE['rdi-theme']) && in_array($_COOKIE['rdi-theme'],
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=phase12-14-dashboard-hr-layout" />
+  <link rel="stylesheet" href="css/style.css?v=phase12-14-dashboard-hr-layout-12-16-kanban-scroll" />
 </head>
 <body>
   <div class="app-view" data-view="home">
+ ========== HEADER ========== 
 <header class="header" id="header">
 <div class="container header__inner">
 <a aria-label="RDI Innovators — back to top" class="header__brand" href="#home">
@@ -611,6 +612,7 @@ $initialTheme = (isset($_COOKIE['rdi-theme']) && in_array($_COOKIE['rdi-theme'],
 </div>
 </section>
 </main>
+ ========== FOOTER ========== 
 <footer class="footer">
 <div class="container footer__grid">
 <div class="footer__brand">
@@ -813,7 +815,7 @@ $initialTheme = (isset($_COOKIE['rdi-theme']) && in_array($_COOKIE['rdi-theme'],
 <section class="admin-panel perm-manage-system-config" id="settings"><div class="cardx"><h2>System &amp; Automation Settings</h2><form class="form-grid" id="settingsForm"><div class="field"><label>Contact destination email</label><input id="contactEmail" type="email"/></div><div class="field"><label>Contact form endpoint (optional)</label><input id="contactEndpoint" placeholder="https://your-server/api/contact"/></div><div class="field"><label>RDI email format example</label><input id="rdiEmailFormat" placeholder="username.rdi@gmail.com"/></div><div class="field"><label>RDI email domain</label><input id="rdiEmailDomain" placeholder="gmail.com"/></div><div class="field"><label>Password reset expiry (minutes)</label><input id="passwordResetMinutes" type="number" min="10" max="120" value="30"/></div><div class="section-heading full"><div><h3>Research News Intelligence</h3><p>Configure discovery sources, topic relevance and duplicate sensitivity. Imported items always enter the review queue.</p></div></div><div class="field"><label>Source filters</label><select id="newsSources"><option value="arxiv,crossref">arXiv + Crossref</option><option value="arxiv">arXiv only</option><option value="crossref">Crossref only</option></select></div><div class="field"><label>arXiv category filters</label><input id="newsCategories" placeholder="cs.AI,cs.LG,cs.CV,cs.CL,cs.RO"/></div><div class="field full"><label>Topic filters / relevance keywords</label><textarea id="newsTopics" placeholder="Artificial Intelligence, Machine Learning, Computer Vision, Cybersecurity"></textarea><small>Comma-separated topics are used to score relevance and focus the review queue.</small></div><div class="field"><label>Title duplicate threshold (%)</label><input id="newsTitleSimilarityThreshold" type="number" min="70" max="100" step="1" value="88"/></div><div class="field"><label>Minimum relevance score</label><input id="newsMinimumRelevanceScore" type="number" min="0" max="100" step="1" value="25"/></div><div class="field"><label>Research automation interval (hours)</label><input id="newsAutomationIntervalHours" type="number" min="1" max="168" value="6"/></div><div class="field"><label>Maximum new items per run</label><input id="newsMaxItems" type="number" min="1" max="20" value="5"/></div><div class="field"><label>Default scheduling delay (minutes)</label><input id="newsDefaultPublishDelayMinutes" type="number" min="0" max="10080" value="0"/></div><div class="notice full">AI summaries use the configured server-side Gemini/DeepSeek provider in <code>.env</code>. If AI is unavailable, the source abstract/metadata is retained. DOI, arXiv ID and title-similarity checks run before an item enters normal review.</div><div class="notice full">RDI registration verifies the exact admin-approved email stored against the one-time Member ID. The email format/domain setting is configurable for a future custom RDI domain.</div><div class="full"><button class="btnx primary" type="submit">Save Settings</button></div></form></div></section>
 </main></div><div class="toast" id="toast"></div></div>
   <script nonce="<?= rdi_escape($cspNonce) ?>">window.RDI_INITIAL_STATE = <?= json_encode($initialState, JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>; window.RDI_CURRENT_USER = <?= json_encode($u ?? null, JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>; window.RDI_AUTH_BOOTSTRAPPED = true; window.RDI_CSRF_TOKEN = <?= json_encode($csrfToken) ?>;</script>
-  <script src="js/script.js?v=phase12-12-animated-dropdowns"></script>
+  <script src="js/script.js?v=phase12-12-animated-dropdowns-12-16-kanban-scroll"></script>
 <script src="js/phase11-researcher-profiles.js?v=20261123-1"></script>
 </body>
 </html>

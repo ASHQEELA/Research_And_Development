@@ -1,6 +1,6 @@
 # RDI Innovators Platform
 
-**Current consolidated release:** Phase 12.15  
+**Current consolidated release:** Phase 12.16  
 **Application:** RDI Innovators public website + authenticated Member/Admin Portal  
 **Backend:** PHP + MySQL/MariaDB  
 **Frontend:** HTML, CSS, Vanilla JavaScript  
@@ -508,7 +508,7 @@ Implemented six task states:
 
 Features:
 
-- Drag/drop
+- Drag/drop with edge-triggered horizontal board scrolling and vertical page scrolling during drag
 - Touch/pointer drag handle
 - Status-select accessibility fallback
 - Priority
@@ -525,6 +525,12 @@ Features:
 Legacy state APIs cannot bypass task authorization/history.
 
 ---
+
+### Kanban auto-scroll (Phase 12.16)
+
+Hold a movable task with the mouse, or use its drag handle on touch/pen. Move near the left or right edge of the visible board to scroll automatically; hold near the edge to keep moving. When the board extends beyond the viewport, the top/bottom edges also scroll the page. Move back toward the center to stop scrolling, then release over the destination column. Escape cancels. Scroll snapping is disabled only during the drag, and hidden scrollbar styling is unchanged. No database migration is needed.
+
+The focused Chromium regression uses a standalone board fixture with a mocked move API. Run `python tests/phase12_kanban_autoscroll_browser_test.py` after installing Playwright and Chromium (`pip install playwright`, `python -m playwright install chromium`). For a system Chromium, set `CHROMIUM_PATH` to its executable. The live XAMPP/database integration should still be smoke-tested after deployment.
 
 ## Phase 4 — Protected Uploads
 
@@ -1800,7 +1806,7 @@ Sensitive data such as database credentials, SMTP passwords and AI keys must rem
 
 ---
 
-# 22. Current Release Notes — Phase 12.15
+# 22. Current Release Notes — Phase 12.16
 
 The current consolidated state includes all Phase 1–12 functionality plus the later corrective/UI releases:
 
@@ -1838,6 +1844,7 @@ The current consolidated state includes all Phase 1–12 functionality plus the 
 - Dashboard aligned with HR Workspace card rhythm
 - redundant portal subtitles removed
 - Dashboard `dashboardIntro` stale-render reference removed
+- Kanban edge-triggered auto-scroll for mouse and touch/pen, with drop-target refresh and drag cleanup
 
 ---
 
@@ -1882,4 +1889,4 @@ For every future RDI build:
 
 ## RDI Innovators
 
-This README describes the consolidated project state through **Phase 12.15** and is intended to be used as the root `README.md` for the project.
+This README describes the consolidated project state through **Phase 12.16** and is intended to be used as the root `README.md` for the project.

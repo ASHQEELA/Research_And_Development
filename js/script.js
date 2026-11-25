@@ -528,7 +528,7 @@ async function rdiResearchRequest(kind){
 
 
   var TASK_STATUSES=['Backlog','In Progress','On Hold','Review','Completed','Cancelled'];
-  var taskDragId=null,taskOptionsCache={users:[],projects:[]};
+  var taskDrag=null,taskDragFrame=0,taskDragListenersBound=false,taskOptionsCache={users:[],projects:[]};
   function taskApiGet(id){var url='api/v1/tasks.php'+(id?'?id='+encodeURIComponent(id):'');return fetch(url,{credentials:'same-origin',cache:'no-store'}).then(rdiApiJson)}
   function taskPost(payload){return rdiPost('api/v1/tasks.php',payload)}
   function taskForm(d,task,options){task=task||{};options=options||{};var users=(options.users&&options.users.length?options.users:(d.users||[])).filter(function(u){return !u.status||u.status==='Active'}),projects=(options.projects&&options.projects.length?options.projects:(d.projects||[]));return'<div class="cardx top-gap task-editor"><h3>'+(task.id?'Edit Task':'Create Task')+'</h3><form id="taskForm" class="form-grid"><div class="field full"><label>Task title</label><input name="title" required maxlength="255" value="'+esc(task.title||'')+'"></div><div class="field full"><label>Description</label><textarea name="description" maxlength="20000" placeholder="Task scope, expected output and notes">'+esc(task.description||'')+'</textarea></div><div class="field"><label>Project</label><select name="projectId"><option value="">No project</option>'+projects.map(function(p){return'<option value="'+esc(p.id)+'" '+(p.id===(task.projectId||'')?'selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select></div><div class="field"><label>Assignee</label><select name="assigneeUserId" required><option value="">Choose member</option>'+users.map(function(u){return'<option value="'+esc(u.id)+'" '+(u.id===(task.assigneeUserId||s.id)?'selected':'')+'>'+esc(u.name)+' · '+esc(u.rdi_member_id||'')+'</option>'}).join('')+'</select></div><div class="field"><label>Deadline</label><input name="due" type="date" value="'+esc(task.due||'')+'"></div><div class="field"><label>Priority</label><select name="priority">'+['Low','Medium','High'].map(function(x){return'<option '+((task.priority||'Medium')===x?'selected':'')+'>'+x+'</option>'}).join('')+'</select></div><div class="field"><label>Status</label><select name="status">'+TASK_STATUSES.map(function(x){return'<option '+((task.status||'Backlog')===x?'selected':'')+'>'+x+'</option>'}).join('')+'</select></div><div class="field"><label>Completion %</label><input name="completionPercentage" type="number" min="0" max="100" value="'+esc(task.completionPercentage==null?0:task.completionPercentage)+'"></div><div class="full"><button class="btnx primary">'+(task.id?'Save Task':'Create Task')+'</button> <button class="btnx" type="button" data-task-form-cancel>Cancel</button></div></form></div>'}
@@ -536,10 +536,115 @@ async function rdiResearchRequest(kind){
   if(q('#addTaskBtn'))q('#addTaskBtn').onclick=async function(){if(!can('manage_tasks'))return;try{var j=await taskApiGet();taskOptionsCache=j.options||taskOptionsCache;q('#taskFormWrap').innerHTML=taskForm(RDIStore.get(),null,taskOptionsCache);bindTaskForm(null)}catch(ex){toast(ex.message)}};
   function priorityClass(v){return v==='High'?'danger':v==='Low'?'blue':'warn'}
   function taskCard(t){var movable=!!t.canUpdate;return'<article class="task-card task-card-v3" data-task-id="'+esc(t.id)+'" '+(movable?'draggable="true"':'')+'><div class="task-card-top"><button class="task-drag-handle" type="button" '+(movable?'':'disabled')+' aria-label="Drag task" title="'+(movable?'Drag task':'You cannot move this task')+'">⋮⋮</button><span class="badge '+priorityClass(t.priority)+'">'+esc(t.priority)+'</span></div><button class="task-open" type="button" data-task-open="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc(t.project||'No project')+'<br>'+esc(t.assignee||'Unassigned')+' · Due '+esc(t.due||'—')+'</small><span class="task-progress"><i style="width:'+Math.max(0,Math.min(100,Number(t.completionPercentage)||0))+'%"></i></span><em>'+esc(t.completionPercentage||0)+'% complete</em></button>'+(movable?'<select class="task-status-fallback" data-task-status="'+esc(t.id)+'" aria-label="Move '+esc(t.title)+'">'+TASK_STATUSES.map(function(x){return'<option '+(x===t.status?'selected':'')+'>'+x+'</option>'}).join('')+'</select>':'')+'</article>'}
-  function renderTasks(d){var board=q('#taskBoard');if(!board)return;board.innerHTML=TASK_STATUSES.map(function(st){var list=(d.tasks||[]).filter(function(t){return t.status===st});return'<section class="kan-col kan-col-v3" data-kanban-status="'+esc(st)+'"><header><h4>'+esc(st)+'</h4><span>'+list.length+'</span></header><div class="kan-dropzone">'+(list.length?list.map(taskCard).join(''):'<div class="kan-empty">Drop task here</div>')+'</div></section>'}).join('');bindTaskBoard();}
+  function renderTasks(d){var board=q('#taskBoard');if(!board)return;stopTaskDrag();board.innerHTML=TASK_STATUSES.map(function(st){var list=(d.tasks||[]).filter(function(t){return t.status===st});return'<section class="kan-col kan-col-v3" data-kanban-status="'+esc(st)+'"><header><h4>'+esc(st)+'</h4><span>'+list.length+'</span></header><div class="kan-dropzone">'+(list.length?list.map(taskCard).join(''):'<div class="kan-empty">Drop task here</div>')+'</div></section>'}).join('');bindTaskBoard();}
   async function moveTask(id,status){var task=(RDIStore.get().tasks||[]).find(function(t){return t.id===id});if(!task||task.status===status)return;try{await taskPost({action:'move',taskId:id,status:status,completionPercentage:status==='Completed'?100:task.completionPercentage});await reload();renderTasks(RDIStore.get());toast('Task moved to '+status)}catch(ex){renderTasks(RDIStore.get());toast(ex.message)}}
-  function bindTaskBoard(){qa('[data-task-open]').forEach(function(b){b.onclick=function(){openTaskDetail(b.dataset.taskOpen)}});qa('[data-task-status]').forEach(function(sel){sel.onchange=function(){moveTask(sel.dataset.taskStatus,sel.value)}});qa('.task-card-v3[draggable="true"]').forEach(function(card){card.ondragstart=function(e){taskDragId=card.dataset.taskId;card.classList.add('is-dragging');if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',taskDragId)}};card.ondragend=function(){card.classList.remove('is-dragging');taskDragId=null;qa('.kan-col-v3').forEach(function(c){c.classList.remove('is-over')})}});qa('.kan-col-v3').forEach(function(col){col.ondragover=function(e){e.preventDefault();col.classList.add('is-over')};col.ondragleave=function(){col.classList.remove('is-over')};col.ondrop=function(e){e.preventDefault();col.classList.remove('is-over');var id=taskDragId||(e.dataTransfer&&e.dataTransfer.getData('text/plain'));if(id)moveTask(id,col.dataset.kanbanStatus)}});bindTouchTaskDrag();}
-  function bindTouchTaskDrag(){qa('.task-drag-handle:not([disabled])').forEach(function(handle){var ghost=null,id=null,target=null;handle.onpointerdown=function(e){if(e.pointerType==='mouse')return;e.preventDefault();var card=handle.closest('.task-card-v3');id=card.dataset.taskId;ghost=card.cloneNode(true);ghost.className+=' task-touch-ghost';ghost.style.width=card.getBoundingClientRect().width+'px';document.body.appendChild(ghost);position(e);try{handle.setPointerCapture(e.pointerId)}catch(x){}};handle.onpointermove=function(e){if(!ghost)return;e.preventDefault();position(e);var el=document.elementFromPoint(e.clientX,e.clientY),col=el&&el.closest?el.closest('[data-kanban-status]'):null;qa('.kan-col-v3').forEach(function(c){c.classList.toggle('is-over',c===col)});target=col;};handle.onpointerup=function(e){if(!ghost)return;cleanup();if(target&&id)moveTask(id,target.dataset.kanbanStatus);target=null;id=null;};handle.onpointercancel=function(){cleanup();target=null;id=null;};function position(e){if(!ghost)return;ghost.style.left=(e.clientX+12)+'px';ghost.style.top=(e.clientY+12)+'px'}function cleanup(){if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);ghost=null;qa('.kan-col-v3').forEach(function(c){c.classList.remove('is-over')})}})}
+  // Kanban auto-scroll: one drag session for native mouse and touch/pen.
+  function taskDragColumn(x,y){
+    var el=document.elementFromPoint(x,y),col=el&&el.closest('[data-kanban-status]');
+    return col&&taskDrag&&taskDrag.board.contains(col)?col:null;
+  }
+  function highlightTaskDrop(col){
+    if(!taskDrag||taskDrag.target===col)return;
+    if(taskDrag.target)taskDrag.target.classList.remove('is-over');
+    taskDrag.target=col;
+    if(col)col.classList.add('is-over');
+  }
+  function taskEdgeSpeed(p,min,max,zone,limit){
+    if(max<=min||p<min||p>max)return 0;
+    zone=Math.min(zone,(max-min)/2);
+    if(p<min+zone)return -limit*Math.pow((min+zone-p)/zone,1.35);
+    if(p>max-zone)return limit*Math.pow((p-max+zone)/zone,1.35);
+    return 0;
+  }
+  function taskDragTick(now){
+    taskDragFrame=0;
+    var d=taskDrag;if(!d)return;
+    if(!d.board.isConnected||!d.board.getClientRects().length||!d.card.isConnected){stopTaskDrag();return;}
+    var dt=d.lastTime?Math.min(32,Math.max(1,now-d.lastTime)):16;d.lastTime=now;
+    var r=d.board.getBoundingClientRect(),topbar=q('.admin-topbar'),top=topbar?Math.max(0,topbar.getBoundingClientRect().bottom):0;
+    var left=Math.max(0,r.left),right=Math.min(window.innerWidth,r.right);
+    var visibleTop=Math.max(top,r.top),visibleBottom=Math.min(window.innerHeight,r.bottom);
+    if(d.x>=left&&d.x<=right&&d.y>=visibleTop&&d.y<=visibleBottom){
+      var vx=taskEdgeSpeed(d.x,left,right,88,900);
+      if(vx)d.board.scrollBy({left:Math.sign(vx)*Math.max(1,Math.abs(vx)*dt/1000),behavior:'instant'});
+      // The portal scrolls with the document. Only scroll vertically while the
+      // pointer is over the visible board; stop at the board's ends.
+      var vy=taskEdgeSpeed(d.y,top,window.innerHeight,72,650);
+      if((vy<0&&r.top<top)||(vy>0&&r.bottom>window.innerHeight)){
+        var root=document.scrollingElement;
+        if(root)root.scrollBy({top:Math.sign(vy)*Math.max(1,Math.abs(vy)*dt/1000),behavior:'instant'});
+      }
+    }
+    // Re-hit-test even when the pointer is stationary and the board moves.
+    highlightTaskDrop(taskDragColumn(d.x,d.y));
+    if(taskDrag===d)taskDragFrame=requestAnimationFrame(taskDragTick);
+  }
+  function updateTaskDrag(e){
+    if(!taskDrag)return;
+    taskDrag.x=e.clientX;taskDrag.y=e.clientY;
+    if(taskDrag.ghost){var g=taskDrag.ghost;g.style.left=Math.max(0,Math.min(e.clientX+12,window.innerWidth-g.offsetWidth))+'px';g.style.top=Math.max(0,Math.min(e.clientY+12,window.innerHeight-g.offsetHeight))+'px';}
+    highlightTaskDrop(taskDragColumn(e.clientX,e.clientY));
+  }
+  function startTaskDrag(card,e,handle){
+    stopTaskDrag();
+    var board=card.closest('#taskBoard');if(!board)return;
+    taskDrag={id:card.dataset.taskId,card:card,board:board,handle:handle||null,pointerId:e.pointerId,x:e.clientX,y:e.clientY,target:null,lastTime:0,ghost:null};
+    if(handle){
+      var ghost=card.cloneNode(true);ghost.classList.add('task-touch-ghost');ghost.removeAttribute('draggable');ghost.removeAttribute('data-task-id');ghost.setAttribute('aria-hidden','true');ghost.inert=true;
+      ghost.querySelectorAll('select, .rdi-select, [id]').forEach(function(el){if(el.matches('select, .rdi-select'))el.remove();else el.removeAttribute('id');});
+      ghost.style.width=card.getBoundingClientRect().width+'px';document.body.appendChild(ghost);taskDrag.ghost=ghost;
+    }
+    card.classList.add('is-dragging');board.classList.add('is-task-dragging');
+    updateTaskDrag(e);taskDragFrame=requestAnimationFrame(taskDragTick);
+  }
+  function stopTaskDrag(){
+    if(taskDragFrame)cancelAnimationFrame(taskDragFrame);taskDragFrame=0;
+    var d=taskDrag;taskDrag=null;if(!d)return;
+    d.card.classList.remove('is-dragging');d.board.classList.remove('is-task-dragging');
+    d.board.querySelectorAll('.is-over').forEach(function(c){c.classList.remove('is-over')});
+    if(d.ghost)d.ghost.remove();
+    if(d.handle&&d.handle.hasPointerCapture(d.pointerId))d.handle.releasePointerCapture(d.pointerId);
+  }
+  function finishTaskDrag(e){
+    if(!taskDrag)return;
+    var id=taskDrag.id,col=taskDragColumn(e.clientX,e.clientY),status=col&&col.dataset.kanbanStatus;
+    stopTaskDrag();if(id&&status)moveTask(id,status);
+  }
+  function bindTaskBoard(){
+    var board=q('#taskBoard');if(!board)return;
+    qa('[data-task-open]').forEach(function(b){b.onclick=function(){openTaskDetail(b.dataset.taskOpen)}});
+    qa('[data-task-status]').forEach(function(sel){sel.onchange=function(){moveTask(sel.dataset.taskStatus,sel.value)}});
+    board.querySelectorAll('.task-card-v3[draggable="true"]').forEach(function(card){
+      card.ondragstart=function(e){
+        if(taskDrag&&taskDrag.handle){e.preventDefault();return;}
+        startTaskDrag(card,e,null);
+        if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',card.dataset.taskId);}
+      };
+      card.ondragend=stopTaskDrag;
+    });
+    board.ondragover=function(e){if(taskDrag&&!taskDrag.handle){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';updateTaskDrag(e);}};
+    board.ondrop=function(e){if(taskDrag&&!taskDrag.handle){e.preventDefault();finishTaskDrag(e);}};
+    if(!taskDragListenersBound){
+      taskDragListenersBound=true;
+      document.addEventListener('dragover',function(e){if(taskDrag&&!taskDrag.handle)updateTaskDrag(e);},true);
+      document.addEventListener('dragend',stopTaskDrag,true);
+      document.addEventListener('drop',function(e){if(taskDrag&&!taskDrag.handle&&!taskDrag.board.contains(e.target))stopTaskDrag();},true);
+      document.addEventListener('dragleave',function(e){if(taskDrag&&!taskDrag.handle&&!e.relatedTarget&&(e.clientX<=0||e.clientY<=0||e.clientX>=window.innerWidth||e.clientY>=window.innerHeight)){taskDrag.x=-1;taskDrag.y=-1;highlightTaskDrop(null);}},true);
+      document.addEventListener('keydown',function(e){if(e.key==='Escape')stopTaskDrag();});
+      document.addEventListener('visibilitychange',function(){if(document.hidden)stopTaskDrag();});
+      window.addEventListener('blur',stopTaskDrag);window.addEventListener('hashchange',stopTaskDrag);
+    }
+    bindTouchTaskDrag();
+  }
+  function bindTouchTaskDrag(){
+    qa('.task-drag-handle:not([disabled])').forEach(function(handle){
+      function owns(e){return taskDrag&&taskDrag.handle===handle&&taskDrag.pointerId===e.pointerId;}
+      handle.onpointerdown=function(e){if(e.pointerType==='mouse'||!e.isPrimary||taskDrag)return;e.preventDefault();startTaskDrag(handle.closest('.task-card-v3'),e,handle);try{handle.setPointerCapture(e.pointerId)}catch(x){stopTaskDrag();}};
+      handle.onpointermove=function(e){if(!owns(e))return;e.preventDefault();updateTaskDrag(e);};
+      handle.onpointerup=function(e){if(owns(e)){e.preventDefault();finishTaskDrag(e);}};
+      handle.onpointercancel=handle.onlostpointercapture=function(e){if(owns(e))stopTaskDrag();};
+    });
+  }
   async function openTaskDetail(id){var wrap=q('#taskDetailWrap');if(!wrap)return;wrap.innerHTML='<div class="cardx notification-empty">Loading task…</div>';try{var j=await taskApiGet(id),t=j.task;taskOptionsCache=j.options||taskOptionsCache;wrap.innerHTML=taskDetailHtml(t);bindTaskDetail(t);wrap.scrollIntoView({behavior:'smooth',block:'start'})}catch(ex){wrap.innerHTML='<div class="cardx empty-state">'+esc(ex.message)+'</div>'}}
   function mentionHint(){return'<small class="mention-hint">Mention a teammate with <code>@RDI-RES-2026-0001</code> or <code>@[Full Name]</code>. Only teammates who can access this item are notified.</small>'}
   function taskCommentsHtml(t){var comments=t.comments||[],byParent={};comments.forEach(function(c){var k=c.parent_id||'root';(byParent[k]||(byParent[k]=[])).push(c)});function nodes(parent,depth){return(byParent[parent]||[]).map(function(c){return'<article class="task-comment" style="--comment-depth:'+Math.min(depth,4)+'"><div><b>'+esc(c.name)+'</b><small>'+esc(fmt(c.created_at))+'</small></div><p>'+esc(c.message)+'</p>'+(t.canComment?'<button class="link-button" type="button" data-task-reply="'+esc(c.id)+'">Reply</button>':'')+nodes(c.id,depth+1)+'</article>'}).join('')}return comments.length?nodes('root',0):'<div class="empty-state">No comments yet.</div>'}

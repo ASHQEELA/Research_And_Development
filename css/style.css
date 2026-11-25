@@ -5891,3 +5891,6 @@ body.admin-body #dashboard .dashboard-chart{
 }
 
 body.admin-body #hrAdminCount{display:none!important}
+
+/* Phase 12.16: disable snap/smooth scrolling only during task drag. */
+body.admin-body #taskBoard.is-task-dragging{scroll-snap-type:none!important;scroll-behavior:auto!important;}
