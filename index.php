@@ -107,7 +107,6 @@ $initialTheme = (isset($_COOKIE['rdi-theme']) && in_array($_COOKIE['rdi-theme'],
 </head>
 <body>
   <div class="app-view" data-view="home">
- ========== HEADER ========== 
 <header class="header" id="header">
 <div class="container header__inner">
 <a aria-label="RDI Innovators — back to top" class="header__brand" href="#home">
@@ -612,7 +611,6 @@ $initialTheme = (isset($_COOKIE['rdi-theme']) && in_array($_COOKIE['rdi-theme'],
 </div>
 </section>
 </main>
- ========== FOOTER ========== 
 <footer class="footer">
 <div class="container footer__grid">
 <div class="footer__brand">
